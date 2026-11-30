@@ -98,8 +98,12 @@ export class SolicitudesService {
     return this.solicitudRepository.save(request);
   }
 
-  async deny(id: string): Promise<SolicitudAdopcion> {
+  async deny(id: string, motivoRechazo?: string): Promise<SolicitudAdopcion> {
     const request = await this.findOne(id);
+
+    if (motivoRechazo !== undefined) {
+      request.motivoRechazo = motivoRechazo;
+    }
 
     this.rechazadoService.ensureHasMotive(request);
 

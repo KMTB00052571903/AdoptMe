@@ -53,7 +53,10 @@ export class SolicitudesController {
   @Patch(':id/rechazar')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.FUNDACION)
-  markDenied(@Param('id', ParseUUIDPipe) id: string) {
-    return this.solicitudesService.deny(id);
+  markDenied(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('motivoRechazo') motivoRechazo: string,
+  ) {
+    return this.solicitudesService.deny(id, motivoRechazo);
   }
 }
