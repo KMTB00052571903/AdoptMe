@@ -34,12 +34,28 @@ export default async function AdoptionRequests(){
             <p className="mt-16 text-center text-lg">No hay solicitudes.</p>
           ) : (
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {animals.filter((animal) => requests.some((request) => request.animalId === animal.id)
-            ).map((animal) => (
-                <li key={animal.id}>
-                    <RequestCard animal={animal} href={`/foundation/requests/${animal.id}`}/>
+              {/* {animals.filter((animal) => requests.some((request) => request.animalId === animal.id)
+            ).map((info) => (
+                <li key={info.id}>
+                    <RequestCard animal={info} href={`/foundation/requests/${info.id}`}/>
+                </li>
+            ))} */}
+            {requests
+            .map((request) => ({
+                request,
+                animal: animals.find((a) => a.id === request.animalId),
+            }))
+            .filter((item): item is { request: typeof item.request; animal: Animal } => Boolean(item.animal))
+            .map(({ request, animal }) => (
+                <li key={request.id}>
+                <RequestCard 
+                    animal={animal} 
+                    href={`/foundation/requests/${request.id}`} 
+                />
                 </li>
             ))}
+
+
             </ul>
           )}
         </main>
