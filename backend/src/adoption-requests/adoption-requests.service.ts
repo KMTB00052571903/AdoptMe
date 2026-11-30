@@ -56,6 +56,15 @@ export class SolicitudesService {
     });
   }
 
+  async findAll(): Promise<SolicitudAdopcion[]> {
+    return this.solicitudRepository.find({
+      relations: {
+        adoptante: true,
+        animal: true,
+      },
+    });
+  }
+
   async findOne(id: string): Promise<SolicitudAdopcion> {
     const request = await this.solicitudRepository.findOne({
       where: { id },
