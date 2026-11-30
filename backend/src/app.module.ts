@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -25,6 +26,10 @@ import { AuthModule } from './auth/auth.module';
         database: config.get<string>('DB_NAME'),
         autoLoadEntities: true,
         synchronize: false, // las tablas solo cambian con migraciones (src/database)
+        // Al arrancar, aplica las migraciones pendientes (local y Render),
+        // para que nadie tenga que acordarse de correr migration:run.
+        migrations: [join(__dirname, 'database', 'migrations', '*.js')],
+        migrationsRun: true,
         // Neon exige conexión segura (SSL). En local (Docker) no hace falta.
         ssl: config.get<string>('NODE_ENV') === 'production',
       }),
