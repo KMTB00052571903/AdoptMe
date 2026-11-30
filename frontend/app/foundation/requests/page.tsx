@@ -5,6 +5,7 @@ import { apiFetch } from "../../../lib/adoptme-api";
 import { readApiErrors } from "../../../lib/animals-api";
 import { requireRole } from "../../../lib/session";
 import { Animal } from "@/types/animal";
+import RequestCard from "@/components/animals/animal-request-card";
 
 export default async function AdoptionRequests(){
   await requireRole("fundacion");
@@ -36,7 +37,7 @@ export default async function AdoptionRequests(){
               {animals.filter((animal) => requests.some((request) => request.animalId === animal.id)
             ).map((animal) => (
                 <li key={animal.id}>
-                    {animal.nombre}
+                    <RequestCard animal={animal} href={`/foundation/requests/${animal.id}`}/>
                 </li>
             ))}
             </ul>
