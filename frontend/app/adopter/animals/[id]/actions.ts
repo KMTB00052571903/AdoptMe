@@ -32,5 +32,5 @@ export async function createRequest(animalId: string,_previous: FormState, formD
   if (!response?.ok) return { errors: await readApiErrors(response) };
 
   revalidatePath(`/adopter/animals/${animalId}`);
-  redirect("/animals?notice=created");
+  redirect(`/adopter/animals/${animalId}?notice=created`);
 }
