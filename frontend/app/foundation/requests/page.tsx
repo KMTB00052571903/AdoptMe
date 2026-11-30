@@ -17,6 +17,15 @@ export default async function AdoptionRequests(){
   const requestResponse = await apiFetch("/solicitudes")
   const requests: Request[] = requestResponse?.ok ? await requestResponse.json() : [];
 
+  const pendingRequests = requests
+    .filter((request) => request.estado === "pendiente")
+    .map((request) => ({
+      request,
+      animal: animals.find((a) => a.id === request.animalId),
+    }))
+    .filter((item): item is { request: Request; animal: Animal } => Boolean(item.animal));
+
+
    return (
       <div className={`${poppins.className} flex flex-1 flex-col bg-white text-black lg:flex-row`}>
   
@@ -30,29 +39,18 @@ export default async function AdoptionRequests(){
             </FormAlert>
           )}
   
-          {animals.length === 0 && errors.length === 0 ? (
+          {pendingRequests.length === 0 && errors.length === 0 ? (
             <p className="mt-16 text-center text-lg">No hay solicitudes.</p>
           ) : (
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {/* {animals.filter((animal) => requests.some((request) => request.animalId === animal.id)
-            ).map((info) => (
-                <li key={info.id}>
-                    <RequestCard animal={info} href={`/foundation/requests/${info.id}`}/>
-                </li>
-            ))} */}
-            {requests
-            .map((request) => ({
-                request,
-                animal: animals.find((a) => a.id === request.animalId),
-            }))
-            .filter((item): item is { request: typeof item.request; animal: Animal } => Boolean(item.animal))
-            .map(({ request, animal }) => (
-                <li key={request.id}>
-                <RequestCard 
-                    animal={animal} 
-                    href={`/foundation/requests/${request.id}`} 
+
+            {pendingRequests.map(({ request, animal }) => (
+              <li key={request.id}>
+                <RequestCard
+                  animal={animal}
+                  href={`/foundation/requests/${request.id}`}
                 />
-                </li>
+              </li>
             ))}
 
 
