@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   ValidationPipe,
   UseGuards,
+  Req,
 } from '@nestjs/common';
 import { SolicitudesService } from './adoption-requests.service';
 import { CreateSolicitudDto } from './dto/create-adoption-request.dto';
@@ -15,6 +16,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from 'src/auth/roles.decorator';
 import { RolUsuario } from 'src/common/enums/user-role.enum';
+import type { RequestConUsuario } from '../auth/request-with-user.interface';
 
 const requestValidationPipe = new ValidationPipe({
   transform: true,
@@ -29,34 +31,55 @@ export class SolicitudesController {
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.ADOPTANTE)
-  create(@Body(requestValidationPipe) createSolicitudDto: CreateSolicitudDto) {
-    return this.solicitudesService.create(createSolicitudDto);
+  create(
+    @Req() req: RequestConUsuario,
+    @Body(requestValidationPipe) createSolicitudDto: CreateSolicitudDto,
+  ) {
+    // The adopter comes from the token, not from the body.
+    return this.solicitudesService.create(
+      createSolicitudDto,
+      req.user.adoptanteId,
+    );
   }
 
+  // Each user only receives their own requests (see the service).
   @Get()
-  findAll() {
-    return this.solicitudesService.findAll();
+  @UseGuards(JwtAuthGuard)
+  findAll(@Req() req: RequestConUsuario) {
+    return this.solicitudesService.findAll(req.user);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.solicitudesService.findOne(id);
+  @UseGuards(JwtAuthGuard)
+  findOne(
+    @Req() req: RequestConUsuario,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.solicitudesService.findOneForUser(id, req.user);
   }
 
   @Patch(':id/aprobar')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.FUNDACION)
-  markAproved(@Param('id', ParseUUIDPipe) id: string) {
-    return this.solicitudesService.aprove(id);
+  markAproved(
+    @Req() req: RequestConUsuario,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.solicitudesService.aprove(id, req.user.fundacionId);
   }
 
   @Patch(':id/rechazar')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.FUNDACION)
   markDenied(
+    @Req() req: RequestConUsuario,
     @Param('id', ParseUUIDPipe) id: string,
     @Body('motivoRechazo') motivoRechazo: string,
   ) {
-    return this.solicitudesService.deny(id, motivoRechazo);
+    return this.solicitudesService.deny(
+      id,
+      req.user.fundacionId,
+      motivoRechazo,
+    );
   }
 }

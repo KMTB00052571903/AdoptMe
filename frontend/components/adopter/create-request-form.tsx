@@ -2,7 +2,6 @@
 
 import { FormState } from "@/app/foundation/animals/actions";
 import type { Animal } from "@/types/animal";
-import { SessionUser } from "@/types/auth";
 import { useActionState } from "react";
 import { createRequest } from "@/app/adopter/animals/[id]/actions";
 import FormErrors from "../form-errors";
@@ -13,15 +12,14 @@ import { nunito } from "../auth/fonts";
 const initialState: FormState = { errors: [] };
 
 interface RequestProps {
-    animal: Animal,
-    user: SessionUser | null
+    animal: Animal
 }
 
 const INPUT =
   "w-full rounded-lg border-2 border-[#BDBDBD] bg-[#F7F7F7] px-3 py-2 text-sm text-black placeholder:text-[#9E9E9E] focus:border-[#005595] focus:outline-none";
 
 
-export default function CreateRequestForm({ animal,user }: RequestProps){
+export default function CreateRequestForm({ animal }: RequestProps){
     const [state, formAction] = useActionState(createRequest.bind(null,animal.id), initialState)
 
     return(
@@ -29,7 +27,6 @@ export default function CreateRequestForm({ animal,user }: RequestProps){
           <FormErrors errors={state.errors} />
             
         <input type="hidden" name="animalId" value={animal.id}/>
-        <input type="hidden" name="adoptanteId" value={user!.adoptanteId} />
         
         <label className="flex flex-col gap-1 text-sm">
             <span>
