@@ -1,4 +1,3 @@
-import { apiFetch } from "@/lib/adoptme-api";
 import AnimalInfo from "../../../../components/animals/animal-info";
 import AnimalPhoto from "../../../../components/animals/animal-photo";
 import { poppins } from "../../../../components/auth/fonts";

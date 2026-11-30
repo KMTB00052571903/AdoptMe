@@ -19,7 +19,6 @@ export async function createRequest(animalId: string,_previous: FormState, formD
 
   const body = {
     animalId: text(formData, "animalId"),
-    adoptanteId: text(formData,"adoptanteId"),
     motivacion: text(formData, "motivacion"),
     condicionesHogar: text(formData, "condicionesHogar"),
   };

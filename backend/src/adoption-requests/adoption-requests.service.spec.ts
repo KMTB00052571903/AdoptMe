@@ -10,7 +10,8 @@ import { Adoptante } from '../users/entities/adopter.entity';
 import { AnimalsService } from '../animals/animals.service';
 import { AnimalStatus } from '../common/enums/animal-status.enum';
 import { SeguimientoService } from '../tracking/tracking.service';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+import type { UsuarioAutenticado } from '../auth/authenticated-user.interface';
 import { DataSource, Not } from 'typeorm';
 
 describe('SolicitudesServiceTest', () => {
@@ -19,7 +20,12 @@ describe('SolicitudesServiceTest', () => {
   const repositoryMock = {
     create: jest.fn(),
     findOne: jest.fn<(options: any) => Promise<SolicitudAdopcion | null>>(),
+    find: jest.fn<(options: any) => Promise<SolicitudAdopcion[]>>(),
     save: jest.fn(),
+  };
+
+  const adoptanteRepositoryMock = {
+    findOneBy: jest.fn<(where: any) => Promise<{ id: string } | null>>(),
   };
 
   const aprobadoServiceMock = {
@@ -74,7 +80,7 @@ describe('SolicitudesServiceTest', () => {
         },
         {
           provide: getRepositoryToken(Adoptante),
-          useValue: { findOneBy: jest.fn() },
+          useValue: adoptanteRepositoryMock,
         },
         { provide: AnimalsService, useValue: animalsServiceMock },
         { provide: SeguimientoService, useValue: seguimientoServiceMock },
@@ -109,6 +115,7 @@ describe('SolicitudesServiceTest', () => {
     const pendiente = {
       id: 's-1',
       animalId: 'a-1',
+      animal: { fundacionId: 'f-1' },
       estado: EstadoSolicitud.PENDIENTE,
     } as SolicitudAdopcion;
 
@@ -123,7 +130,7 @@ describe('SolicitudesServiceTest', () => {
         .mockResolvedValueOnce(aprobada);
 
       // Act
-      const result = await service.aprove('s-1');
+      const result = await service.aprove('s-1', 'f-1');
 
       // Assert
       expect(aprobadoServiceMock.ensureNotTaken).toHaveBeenCalledWith(
@@ -171,7 +178,7 @@ describe('SolicitudesServiceTest', () => {
         throw new ConflictException('Animal ya aprobado');
       });
 
-      await expect(service.aprove('s-1')).rejects.toBeInstanceOf(
+      await expect(service.aprove('s-1', 'f-1')).rejects.toBeInstanceOf(
         ConflictException,
       );
       expect(dataSourceMock.transaction).not.toHaveBeenCalled();
@@ -183,7 +190,7 @@ describe('SolicitudesServiceTest', () => {
         new ConflictException('El animal no está recibiendo solicitudes'),
       );
 
-      await expect(service.aprove('s-1')).rejects.toBeInstanceOf(
+      await expect(service.aprove('s-1', 'f-1')).rejects.toBeInstanceOf(
         ConflictException,
       );
       expect(managerMock.update).not.toHaveBeenCalled();
@@ -201,10 +208,84 @@ describe('SolicitudesServiceTest', () => {
         fallo,
       );
 
-      await expect(service.aprove('s-1')).rejects.toBe(fallo);
+      await expect(service.aprove('s-1', 'f-1')).rejects.toBe(fallo);
       expect(dataSourceMock.transaction).toHaveBeenCalledTimes(1);
       // No se hace la lectura final: solo la del inicio.
       expect(repositoryMock.findOne).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a foundation that does not own the animal (403)', async () => {
+      repositoryMock.findOne.mockResolvedValueOnce(pendiente);
+
+      await expect(service.aprove('s-1', 'f-2')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(dataSourceMock.transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('permissions', () => {
+    it('lists only the adopter own requests', async () => {
+      repositoryMock.find.mockResolvedValueOnce([]);
+      await service.findAll({ adoptanteId: 'ad-1' } as UsuarioAutenticado);
+      expect(repositoryMock.find).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { adoptanteId: 'ad-1' } }),
+      );
+    });
+
+    it('lists only the requests for the foundation animals', async () => {
+      repositoryMock.find.mockResolvedValueOnce([]);
+      await service.findAll({ fundacionId: 'f-1' } as UsuarioAutenticado);
+      expect(repositoryMock.find).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { animal: { fundacionId: 'f-1' } } }),
+      );
+    });
+
+    it('creates the request for the adopter of the token, not the body', async () => {
+      adoptanteRepositoryMock.findOneBy.mockResolvedValueOnce({ id: 'ad-1' });
+      repositoryMock.findOne.mockResolvedValueOnce(null);
+      // The transaction itself is covered elsewhere; here it only returns.
+      dataSourceMock.transaction.mockImplementationOnce(() =>
+        Promise.resolve({ id: 's-new' }),
+      );
+
+      await service.create(
+        { animalId: 'a-1', motivacion: 'm', condicionesHogar: 'c' },
+        'ad-1',
+      );
+
+      expect(adoptanteRepositoryMock.findOneBy).toHaveBeenCalledWith({
+        id: 'ad-1',
+      });
+    });
+
+    it('rejects a second pending request for the same animal (409)', async () => {
+      adoptanteRepositoryMock.findOneBy.mockResolvedValueOnce({ id: 'ad-1' });
+      repositoryMock.findOne.mockResolvedValueOnce({
+        id: 's-9',
+      } as SolicitudAdopcion);
+
+      await expect(
+        service.create(
+          { animalId: 'a-1', motivacion: 'm', condicionesHogar: 'c' },
+          'ad-1',
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(dataSourceMock.transaction).not.toHaveBeenCalled();
+    });
+
+    it('does not show a request to another adopter (403)', async () => {
+      repositoryMock.findOne.mockResolvedValueOnce({
+        id: 's-1',
+        adoptanteId: 'ad-1',
+        animal: { fundacionId: 'f-1' },
+      } as SolicitudAdopcion);
+
+      await expect(
+        service.findOneForUser('s-1', {
+          adoptanteId: 'ad-2',
+        } as UsuarioAutenticado),
+      ).rejects.toBeInstanceOf(ForbiddenException);
     });
   });
 });

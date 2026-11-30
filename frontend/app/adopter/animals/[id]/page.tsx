@@ -4,7 +4,7 @@ import AnimalPhoto from "../../../../components/animals/animal-photo";
 import { poppins } from "../../../../components/auth/fonts";
 import BackLink from "../../../../components/back-link";
 import { fetchAnimal } from "../../../../lib/animal-detail";
-import { getSessionUser, requireRole } from "../../../../lib/session";
+import { requireRole } from "../../../../lib/session";
 import CreateRequestForm from "@/components/adopter/create-request-form";
 import { Request } from "@/types/request";
 
@@ -19,12 +19,9 @@ export default async function AdopterAnimalPage({ params }: AdopterAnimalPagePro
   await requireRole("adoptante");
   const { id } = await params;
   const animal = await fetchAnimal(id);
-  const user = await getSessionUser()
 
   const requestResponse = await apiFetch("/solicitudes");
   const requests: Request[] = requestResponse?.ok ? await requestResponse.json() : [];
-
-  console.log("User:", user?.id, "Animal:", animal?.id, "Requests:", requests);
 
   const alreadySent = 
   Boolean(animal?.id) &&
@@ -53,7 +50,7 @@ export default async function AdopterAnimalPage({ params }: AdopterAnimalPagePro
        {alreadySent ? (
         <p className="text-center text-[#757575]">Su solicitud ya ha sido enviada.</p>
        ) : (        
-       <CreateRequestForm animal={animal} user={user}/>)} 
+       <CreateRequestForm animal={animal} />)} 
       </section>
     </div>
   );
