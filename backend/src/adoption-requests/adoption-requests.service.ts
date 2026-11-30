@@ -9,6 +9,7 @@ import { RechazadoService } from './rules/request-rejection.service';
 import { Adoptante } from '../users/entities/adopter.entity';
 import { AnimalsService } from '../animals/animals.service';
 import { AnimalStatus } from '../common/enums/animal-status.enum';
+import { SeguimientoService } from '../tracking/tracking.service';
 
 @Injectable()
 export class SolicitudesService {
@@ -23,6 +24,7 @@ export class SolicitudesService {
     private readonly dataSource: DataSource,
     private readonly aprobadoService: AprobadoService,
     private readonly rechazadoService: RechazadoService,
+    private readonly seguimientoService: SeguimientoService,
   ) {}
 
   async create(
@@ -77,16 +79,33 @@ export class SolicitudesService {
 
     this.aprobadoService.ensureNotTaken(request);
 
-    request.estado = EstadoSolicitud.APROBADA;
+    // Todo o nada: animal adoptado, demás solicitudes cerradas, esta aprobada
+    // y sus checkpoints. Si algo falla, no queda ningún cambio a medias.
+    await this.dataSource.transaction(async (manager) => {
+      // Primero el animal: si no está en_proceso responde 409 antes de escribir.
+      await this.animalsService.updateStatusFromRequest(
+        request.animalId,
+        AnimalStatus.ADOPTED,
+        manager,
+      );
 
-    if (request.estado === EstadoSolicitud.APROBADA) {
-      await this.solicitudRepository.update(
+      await manager.update(
+        SolicitudAdopcion,
         { id: Not(id), animalId: request.animalId },
         { estado: EstadoSolicitud.CERRADA_POR_OTRA_ADOPCION },
       );
-    }
 
-    return this.solicitudRepository.save(request);
+      // La fecha la pone PostgreSQL, con el mismo reloj que fecha_solicitud
+      // (default now()), para que se cumpla CHK_solicitud_fecha_resolucion.
+      await manager.update(SolicitudAdopcion, id, {
+        estado: EstadoSolicitud.APROBADA,
+        fechaResolucion: () => 'CURRENT_TIMESTAMP',
+      });
+
+      await this.seguimientoService.crearCheckpointsDeAprobacion(manager, id);
+    });
+
+    return this.findOne(id);
   }
 
   async deny(id: string): Promise<SolicitudAdopcion> {
