@@ -3,7 +3,8 @@ import AnimalPhoto from "../../../../components/animals/animal-photo";
 import { poppins } from "../../../../components/auth/fonts";
 import BackLink from "../../../../components/back-link";
 import { fetchAnimal } from "../../../../lib/animal-detail";
-import { requireRole } from "../../../../lib/session";
+import { getSessionUser, requireRole } from "../../../../lib/session";
+import CreateRequestForm from "@/components/adopter/create-request-form";
 
 type AdopterAnimalPageProps = {
   params: Promise<{ id: string }>;
@@ -16,6 +17,7 @@ export default async function AdopterAnimalPage({ params }: AdopterAnimalPagePro
   await requireRole("adoptante");
   const { id } = await params;
   const animal = await fetchAnimal(id);
+  const user = await getSessionUser()
 
   return (
     <div className={`${poppins.className} flex flex-1 flex-col bg-white text-black lg:flex-row`}>
@@ -35,6 +37,7 @@ export default async function AdopterAnimalPage({ params }: AdopterAnimalPagePro
         className="bg-[#E8EEFC] px-4 py-8 lg:w-[45%] lg:px-12"
       >
         <p className="text-center text-[#757575]">Formulario de solicitud de adopción (F2).</p>
+        <CreateRequestForm animal={animal} user={user}/>
       </section>
     </div>
   );
