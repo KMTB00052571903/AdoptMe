@@ -8,10 +8,6 @@ export class CreateSolicitudDto {
 
   @IsString()
   @IsNotEmpty()
-  adoptanteId!: string;
-
-  @IsString()
-  @IsNotEmpty()
   motivacion!: string;
 
   @IsString()

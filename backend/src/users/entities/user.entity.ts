@@ -30,6 +30,10 @@ export class Usuario {
   @Column({ type: 'enum', enum: RolUsuario })
   rol: RolUsuario;
 
+  // Profile photo as a URL (same decision as animal photos: no file uploads).
+  @Column({ name: 'foto_url', type: 'varchar', nullable: true })
+  fotoUrl: string | null;
+
   @CreateDateColumn({ name: 'fecha_registro', type: 'timestamp' })
   fechaRegistro: Date;
 
