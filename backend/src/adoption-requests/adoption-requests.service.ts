@@ -58,6 +58,15 @@ export class SolicitudesService {
     });
   }
 
+  async findAll(): Promise<SolicitudAdopcion[]> {
+    return this.solicitudRepository.find({
+      relations: {
+        adoptante: true,
+        animal: true,
+      },
+    });
+  }
+
   async findOne(id: string): Promise<SolicitudAdopcion> {
     const request = await this.solicitudRepository.findOne({
       where: { id },
@@ -108,8 +117,12 @@ export class SolicitudesService {
     return this.findOne(id);
   }
 
-  async deny(id: string): Promise<SolicitudAdopcion> {
+  async deny(id: string, motivoRechazo?: string): Promise<SolicitudAdopcion> {
     const request = await this.findOne(id);
+
+    if (motivoRechazo !== undefined) {
+      request.motivoRechazo = motivoRechazo;
+    }
 
     this.rechazadoService.ensureHasMotive(request);
 

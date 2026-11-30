@@ -21,5 +21,8 @@ export const NAV_POR_ROL: Record<Rol, EnlaceNav[]> = {
     { href: "/animals", texto: "Catálogo" },
     { href: "/adopter/tracking", texto: "Mis seguimientos" },
   ],
-  fundacion: [{ href: "/foundation/animals", texto: "Mis animales" }],
+  fundacion: [
+    { href: "/foundation/animals", texto: "Mis animales" },
+    { href: "/foundation/requests", texto: "Solicitudes"}
+  ],
 };

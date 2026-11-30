@@ -33,6 +33,11 @@ export class SolicitudesController {
     return this.solicitudesService.create(createSolicitudDto);
   }
 
+  @Get()
+  findAll() {
+    return this.solicitudesService.findAll();
+  }
+
   @Get(':id')
   findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.solicitudesService.findOne(id);
@@ -48,7 +53,10 @@ export class SolicitudesController {
   @Patch(':id/rechazar')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(RolUsuario.FUNDACION)
-  markDenied(@Param('id', ParseUUIDPipe) id: string) {
-    return this.solicitudesService.deny(id);
+  markDenied(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('motivoRechazo') motivoRechazo: string,
+  ) {
+    return this.solicitudesService.deny(id, motivoRechazo);
   }
 }
