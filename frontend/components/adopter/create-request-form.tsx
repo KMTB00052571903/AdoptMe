@@ -35,14 +35,14 @@ export default function CreateRequestForm({ animal,user }: RequestProps){
             <span>
             Motivo de adopcion<span className="text-[#E5484D]">*</span>
             </span>
-            <input name="motivacion" required maxLength={60} placeholder={`Quiero adoptar a ${animal.nombre} porque...`} className={INPUT} />
+            <input name="motivacion" required maxLength={500} placeholder={`Quiero adoptar a ${animal.nombre} porque...`} className={INPUT} />
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
             <span>
             Condiciones de hogar<span className="text-[#E5484D]">*</span>
             </span>
-            <input name="condicionesHogar" required maxLength={60} placeholder={`Mi hogar es perfecto para ${animal.nombre} porque...`} className={INPUT} />
+            <input name="condicionesHogar" required maxLength={500} placeholder={`Mi hogar es perfecto para ${animal.nombre} porque...`} className={INPUT} />
         </label>
         
         <SubmitButton
