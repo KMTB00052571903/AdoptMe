@@ -36,7 +36,7 @@ export default async function AdopterAnimalPage({ params }: AdopterAnimalPagePro
         aria-label="Solicitud de adopción"
         className="bg-[#E8EEFC] px-4 py-8 lg:w-[45%] lg:px-12"
       >
-        <p className="text-center text-[#757575]">Formulario de solicitud de adopción (F2).</p>
+        {/* <p className="text-center text-[#757575]">Formulario de solicitud de adopción (F2).</p> */}
         <CreateRequestForm animal={animal} user={user}/>
       </section>
     </div>
