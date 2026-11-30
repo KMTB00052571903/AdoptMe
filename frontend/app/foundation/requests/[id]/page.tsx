@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/adoptme-api";
 import AnimalInfo from "../../../../components/animals/animal-info";
 import AnimalPhoto from "../../../../components/animals/animal-photo";
 import { poppins } from "../../../../components/auth/fonts";
@@ -5,6 +6,7 @@ import BackLink from "../../../../components/back-link";
 import { fetchAnimal } from "@/lib/animal-detail";
 import { fetchRequest } from "@/lib/request-detail";
 import { requireRole } from "@/lib/session";
+import RequestValidation from "@/components/requests/request-validation-form";
 
 type RequestProps = {
       params: Promise<{ id: string }>;
@@ -42,6 +44,7 @@ export default async function requestDetail({ params }: RequestProps){
             <h2>Condiciones de hogar</h2>
             <p className={BOX}>{request.condicionesHogar}</p>
 
+            <RequestValidation request={request}/>
           </section>
         </div>
       );  
