@@ -1,0 +1,47 @@
+import { Request } from "@/types/request";
+import { poppins } from "../../../components/auth/fonts";
+import FormAlert from "../../../components/form-alert";
+import { apiFetch } from "../../../lib/adoptme-api";
+import { readApiErrors } from "../../../lib/animals-api";
+import { requireRole } from "../../../lib/session";
+import { Animal } from "@/types/animal";
+
+export default async function AdoptionRequests(){
+  await requireRole("fundacion");
+    
+  const response = await apiFetch("/animales/mine")
+  const animals: Animal[] = response?.ok ? await response.json() : [];
+  const errors = response?.ok ? [] : await readApiErrors(response);
+
+  const requestResponse = await apiFetch("/solicitudes")
+  const requests: Request[] = requestResponse?.ok ? await requestResponse.json() : [];
+
+   return (
+      <div className={`${poppins.className} flex flex-1 flex-col bg-white text-black lg:flex-row`}>
+  
+        <main className="flex-1 px-4 py-6 lg:px-6">
+          <h1 className="sr-only">Mis animales</h1>
+          <h1 className="sr-only">Solicitudes</h1>
+
+          {errors.length > 0 && (
+            <FormAlert variant="error" className="mb-4">
+              No pudimos cargar solicitudes: {errors.join(" ")}
+            </FormAlert>
+          )}
+  
+          {animals.length === 0 && errors.length === 0 ? (
+            <p className="mt-16 text-center text-lg">No hay solicitudes.</p>
+          ) : (
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {animals.filter((animal) => requests.some((request) => request.animalId === animal.id)
+            ).map((animal) => (
+                <li key={animal.id}>
+                    {animal.nombre}
+                </li>
+            ))}
+            </ul>
+          )}
+        </main>
+      </div>
+    );
+}
