@@ -18,6 +18,12 @@ const LOGO_CABECERA: Record<Rol, string> = {
   fundacion: "/logo-header-fundacion.svg",
 };
 
+// Perfil de cada rol: primera opción del menú de usuario.
+const PERFIL_POR_ROL: Record<Rol, string> = {
+  adoptante: "/adopter/profile",
+  fundacion: "/foundation/profile",
+};
+
 // Contorno blanco visible al llegar con Tab, sobre el fondo azul.
 const FOCO = "rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
 
@@ -76,6 +82,12 @@ export default function AppHeader({ rol }: AppHeaderProps) {
           </summary>
 
           <div className="absolute top-full right-0 z-20 mt-3 w-48 rounded-lg bg-white p-2 text-black shadow-lg">
+            <Link
+              href={PERFIL_POR_ROL[rol]}
+              className={`${poppins.className} ${FOCO_MENU[rol]} block rounded-md px-3 py-2 text-base hover:bg-[#F2F2F2]`}
+            >
+              Mi perfil
+            </Link>
             {/* El formulario ejecuta la Server Action logout en el servidor.
                 "tipo" solo indica qué pestaña mostrar después en el login. */}
             <form action={logout}>
